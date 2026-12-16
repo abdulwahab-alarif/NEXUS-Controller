@@ -10,7 +10,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.update
 import com.nexus.controller.NexusViewModel
 import com.nexus.core.RawInput
 import com.nexus.protocol.Protocol
@@ -55,7 +57,7 @@ fun GamepadScreen(vm: NexusViewModel, onBack: () -> Unit) {
             val faceD = h * lay.face.size * u
             val faceGap = faceD * lay.faceSpacing / 2f
             val faceDir = if (s.swapSides) -1f else 1f
-            fun faceMod(dx: Float, dy: Float) = Modifier.offset(
+            fun faceMod(dx: Dp, dy: Dp) = Modifier.offset(
                 x = w * mirrorX(lay.face.fx) + dx * faceDir - faceD / 2,
                 y = h * lay.face.fy + dy - faceD / 2
             )
@@ -85,10 +87,10 @@ fun GamepadScreen(vm: NexusViewModel, onBack: () -> Unit) {
             ) { b -> raw { it.copy(dpad = b) } }
 
             // Face cluster, in the arrangement the preset asks for.
-            FaceCap(faceD, faceMod(0f, -faceGap), capOf(s.faceNorth), glyphOf(s.faceNorth), symOf(s.faceNorth), letterOf(s.faceNorth), a, hp) { bit(s.faceNorth, it) }
-            FaceCap(faceD, faceMod(0f, faceGap), capOf(s.faceSouth), glyphOf(s.faceSouth), symOf(s.faceSouth), letterOf(s.faceSouth), a, hp) { bit(s.faceSouth, it) }
-            FaceCap(faceD, faceMod(-faceGap, 0f), capOf(s.faceWest), glyphOf(s.faceWest), symOf(s.faceWest), letterOf(s.faceWest), a, hp) { bit(s.faceWest, it) }
-            FaceCap(faceD, faceMod(faceGap, 0f), capOf(s.faceEast), glyphOf(s.faceEast), symOf(s.faceEast), letterOf(s.faceEast), a, hp) { bit(s.faceEast, it) }
+            FaceCap(faceD, faceMod(0.dp, -faceGap), capOf(s.faceNorth), glyphOf(s.faceNorth), symOf(s.faceNorth), letterOf(s.faceNorth), a, hp) { bit(s.faceNorth, it) }
+            FaceCap(faceD, faceMod(0.dp, faceGap), capOf(s.faceSouth), glyphOf(s.faceSouth), symOf(s.faceSouth), letterOf(s.faceSouth), a, hp) { bit(s.faceSouth, it) }
+            FaceCap(faceD, faceMod(-faceGap, 0.dp), capOf(s.faceWest), glyphOf(s.faceWest), symOf(s.faceWest), letterOf(s.faceWest), a, hp) { bit(s.faceWest, it) }
+            FaceCap(faceD, faceMod(faceGap, 0.dp), capOf(s.faceEast), glyphOf(s.faceEast), symOf(s.faceEast), letterOf(s.faceEast), a, hp) { bit(s.faceEast, it) }
 
             // Centre row: stick clicks and the two system buttons.
             PlateCap(rectMod(lay.l3), w * lay.l3.fw, h * lay.l3.fh, "L3", pal, a, hp) { on -> bit(Protocol.BTN_L3, on) }
