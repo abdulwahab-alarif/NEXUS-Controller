@@ -217,7 +217,7 @@ fun MenuScreen(vm: NexusViewModel, onGamepad: () -> Unit, onRacing: () -> Unit, 
 }
 
 @Composable
-private fun StatusStrip(vm: NexusViewModel, onBack: () -> Unit, extra: @Composable RowScope.() -> Unit = {}) {
+internal fun StatusStrip(vm: NexusViewModel, onBack: () -> Unit, extra: @Composable RowScope.() -> Unit = {}) {
     val st by vm.manager.status.collectAsStateWithLifecycle()
     Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("‹ Menu", color = Accent, modifier = Modifier.clickable { vm.manager.releaseAll(); onBack() }.padding(horizontal = 8.dp, vertical = 6.dp), fontWeight = FontWeight.Bold)
@@ -228,54 +228,9 @@ private fun StatusStrip(vm: NexusViewModel, onBack: () -> Unit, extra: @Composab
 }
 
 @Composable
-private fun KeepScreenOn() { val v = LocalView.current; DisposableEffect(Unit) { v.keepScreenOn = true; onDispose { v.keepScreenOn = false } } }
+internal fun KeepScreenOn() { val v = LocalView.current; DisposableEffect(Unit) { v.keepScreenOn = true; onDispose { v.keepScreenOn = false } } }
 
 private fun faceLabel(bit: Int) = when (bit) { Protocol.BTN_A -> "A"; Protocol.BTN_B -> "B"; Protocol.BTN_X -> "X"; Protocol.BTN_Y -> "Y"; else -> "?" }
-
-@Composable
-fun GamepadScreen(vm: NexusViewModel, onBack: () -> Unit) {
-    val s by vm.settings.collectAsStateWithLifecycle()
-    val haptic = rememberHaptic(s.haptics)
-    val u = s.layoutScale; val a = s.opacity
-    fun raw(f: (RawInput) -> RawInput) = vm.manager.raw.update(f)
-    fun bit(b: Int, on: Boolean) = raw { it.copy(buttons = if (on) it.buttons or b else it.buttons and b.inv()) }
-    KeepScreenOn()
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 8.dp)) {
-        StatusStrip(vm, onBack)
-        CompositionLocalProvider(LocalLayoutDirection provides if (s.swapSides) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-            Box(Modifier.fillMaxSize().padding(bottom = 8.dp)) {
-                Row(Modifier.align(Alignment.TopStart), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AnalogBar("LT", (54 * u).dp, (110 * u).dp, alpha = a, haptic = haptic) { v -> raw { it.copy(lt = v) } }
-                    PillButton("LB", Modifier.padding(top = 4.dp), alpha = a, haptic = haptic) { bit(Protocol.BTN_LB, it) }
-                }
-                Row(Modifier.align(Alignment.TopEnd), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillButton("RB", Modifier.padding(top = 4.dp), alpha = a, haptic = haptic) { bit(Protocol.BTN_RB, it) }
-                    AnalogBar("RT", (54 * u).dp, (110 * u).dp, alpha = a, haptic = haptic) { v -> raw { it.copy(rt = v) } }
-                }
-                Column(Modifier.align(Alignment.CenterStart).padding(start = 24.dp, top = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    AnalogStick((140 * u).dp, alpha = a, haptic = haptic) { x, y -> raw { it.copy(lsx = x, lsy = y) } }
-                    PillButton("L3", Modifier.padding(top = 4.dp), 48.dp, 26.dp, a, haptic) { bit(Protocol.BTN_L3, it) }
-                }
-                DPad((118 * u).dp, Modifier.align(Alignment.BottomStart).padding(start = (150 * u).dp), a, haptic) { b -> raw { it.copy(dpad = b) } }
-                Row(Modifier.align(Alignment.BottomCenter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PillButton("SELECT", width = 76.dp, alpha = a, haptic = haptic) { bit(Protocol.BTN_SELECT, it) }
-                    PillButton("START", width = 76.dp, alpha = a, haptic = haptic) { bit(Protocol.BTN_START, it) }
-                }
-                Box(Modifier.align(Alignment.CenterEnd).padding(end = 24.dp, bottom = 20.dp).size((164 * u).dp)) {
-                    val d = (54 * u).dp
-                    GameButton(faceLabel(s.faceNorth), Modifier.align(Alignment.TopCenter), d, alpha = a, haptic = haptic) { bit(s.faceNorth, it) }
-                    GameButton(faceLabel(s.faceSouth), Modifier.align(Alignment.BottomCenter), d, alpha = a, haptic = haptic) { bit(s.faceSouth, it) }
-                    GameButton(faceLabel(s.faceWest), Modifier.align(Alignment.CenterStart), d, alpha = a, haptic = haptic) { bit(s.faceWest, it) }
-                    GameButton(faceLabel(s.faceEast), Modifier.align(Alignment.CenterEnd), d, alpha = a, haptic = haptic) { bit(s.faceEast, it) }
-                }
-                Column(Modifier.align(Alignment.BottomEnd).padding(end = (170 * u).dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    AnalogStick((120 * u).dp, alpha = a, haptic = haptic) { x, y -> raw { it.copy(rsx = x, rsy = y) } }
-                    PillButton("R3", Modifier.padding(top = 4.dp), 48.dp, 26.dp, a, haptic) { bit(Protocol.BTN_R3, it) }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun TiltSensor(enabled: Boolean, onRoll: (Float) -> Unit) {
@@ -406,6 +361,10 @@ fun SettingsScreen(vm: NexusViewModel, onBack: () -> Unit, onCalibrate: () -> Un
             OutlinedButton(onClick = onCalibrate) { Text("Calibration & test…") }
         }
         SectionCard("LAYOUT & FEEDBACK") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(s.padStyle == PadStyle.XBOX, { u { it.copy(padStyle = PadStyle.XBOX) } }, { Text("Xbox pad") })
+                FilterChip(s.padStyle == PadStyle.PLAYSTATION, { u { it.copy(padStyle = PadStyle.PLAYSTATION) } }, { Text("PlayStation pad") })
+            }
             SliderRow("Control size", s.layoutScale, 0.6f..1.5f) { v -> u { it.copy(layoutScale = v) } }
             SliderRow("Control opacity", s.opacity, 0.3f..1f) { v -> u { it.copy(opacity = v) } }
             SwitchRow("Mirror layout (left-handed)", s.swapSides) { v -> u { it.copy(swapSides = v) } }
