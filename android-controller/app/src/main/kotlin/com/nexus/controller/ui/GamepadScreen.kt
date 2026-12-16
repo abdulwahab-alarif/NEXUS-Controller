@@ -68,8 +68,10 @@ fun GamepadScreen(vm: NexusViewModel, onBack: () -> Unit) {
             fun letterOf(b: Int) = preset.faceLetters[b] ?: "?"
 
             // Shoulders: analog triggers on the top edge, bumpers just under them.
-            TriggerCap(rectMod(lay.lt), w * lay.lt.fw, h * lay.lt.fh, "LT", pal, a, hp) { v -> raw { it.copy(lt = v) } }
-            TriggerCap(rectMod(lay.rt), w * lay.rt.fw, h * lay.rt.fh, "RT", pal, a, hp) { v -> raw { it.copy(rt = v) } }
+            if (!s.volumeTriggers) {
+                TriggerCap(rectMod(lay.lt), w * lay.lt.fw, h * lay.lt.fh, "LT", pal, a, hp) { v -> raw { it.copy(lt = v) } }
+                TriggerCap(rectMod(lay.rt), w * lay.rt.fw, h * lay.rt.fh, "RT", pal, a, hp) { v -> raw { it.copy(rt = v) } }
+            }
             PlateCap(rectMod(lay.lb), w * lay.lb.fw, h * lay.lb.fh, "LB", pal, a, hp) { on -> bit(Protocol.BTN_LB, on) }
             PlateCap(rectMod(lay.rb), w * lay.rb.fw, h * lay.rb.fh, "RB", pal, a, hp) { on -> bit(Protocol.BTN_RB, on) }
 

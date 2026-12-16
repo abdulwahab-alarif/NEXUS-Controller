@@ -61,6 +61,10 @@ fun NexusApp(vm: NexusViewModel) {
     var screen by remember { mutableStateOf(Screen.MENU) }
     val activity = LocalContext.current.findActivity()
     val landscape = screen == Screen.GAMEPAD || screen == Screen.RACING
+    DisposableEffect(screen) {
+        vm.padActive.value = screen == Screen.GAMEPAD || screen == Screen.RACING
+        onDispose { }
+    }
     DisposableEffect(landscape) {
         activity?.requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
         onDispose { }
@@ -369,6 +373,10 @@ fun SettingsScreen(vm: NexusViewModel, onBack: () -> Unit, onCalibrate: () -> Un
             SliderRow("Control opacity", s.opacity, 0.3f..1f) { v -> u { it.copy(opacity = v) } }
             SwitchRow("Mirror layout (left-handed)", s.swapSides) { v -> u { it.copy(swapSides = v) } }
             SwitchRow("Haptic feedback", s.haptics) { v -> u { it.copy(haptics = v) } }
+            SwitchRow("Volume keys as LT/RT", s.volumeTriggers) { v ->
+                u { it.copy(volumeTriggers = v) }
+                if (!v) vm.manager.raw.update { it.copy(lt = 0f, rt = 0f) }
+            }
         }
         SectionCard("PERFORMANCE & CONNECTION") {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
