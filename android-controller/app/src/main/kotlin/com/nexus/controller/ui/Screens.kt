@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -283,15 +284,17 @@ fun RacingScreen(vm: NexusViewModel, onBack: () -> Unit) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val w = maxWidth
             val h = maxHeight
+            // Mirroring keeps the wheel and pedals on the side the hands expect.
+            fun sideX(fx: Float, width: Dp) = if (s.swapSides) w - w * fx - width else w * fx
             CockpitPanel(pal, a, Modifier.fillMaxSize())
             val wheelD = h * 0.62f * u
             if (s.steerMode == SteerMode.WHEEL) {
                 RacingWheel(
-                    wheelD, Modifier.offset(x = w * 0.035f, y = h * 0.26f), pal, s.steerReturnSpeed, a, hp
+                    wheelD, Modifier.offset(x = sideX(0.035f, wheelD), y = h * 0.26f), pal, s.steerReturnSpeed, a, hp
                 ) { v -> upd { it.copy(wheel = v) } }
             } else {
                 val steer = StateBuilder.build(raw, s).steering
-                Column(Modifier.offset(x = w * 0.06f, y = h * 0.42f).width(w * 0.34f)) {
+                Column(Modifier.offset(x = sideX(0.06f, w * 0.34f), y = h * 0.42f).width(w * 0.34f)) {
                     Text("Tilt steering active - hold the phone like a wheel", color = pal.label, fontSize = 12.sp)
                     Spacer(Modifier.height(10.dp))
                     TiltBar((steer + 1f) / 2f, pal, Modifier.fillMaxWidth().height(12.dp))
@@ -302,23 +305,23 @@ fun RacingScreen(vm: NexusViewModel, onBack: () -> Unit) {
             val pedalW = w * 0.135f * p
             val pedalH = h * 0.56f * p
             PedalCap(
-                Modifier.offset(x = w * 0.695f, y = h * 0.36f), pedalW, pedalH, "BRAKE", pal, a, hp
+                Modifier.offset(x = sideX(0.695f, pedalW), y = h * 0.36f), pedalW, pedalH, "BRAKE", pal, a, hp
             ) { v -> upd { it.copy(brake = v) } }
             PedalCap(
-                Modifier.offset(x = w * 0.845f, y = h * 0.28f), pedalW, pedalH * 1.12f, "GAS", pal, a, hp
+                Modifier.offset(x = sideX(0.845f, pedalW), y = h * 0.28f), pedalW, pedalH * 1.12f, "GAS", pal, a, hp
             ) { v -> upd { it.copy(accel = v) } }
             PlateCap(
-                Modifier.offset(x = w * 0.655f, y = h * 0.07f), w * 0.155f, h * 0.115f, "HANDBRAKE", pal, a, hp
+                Modifier.offset(x = sideX(0.655f, w * 0.155f), y = h * 0.07f), w * 0.155f, h * 0.115f, "HANDBRAKE", pal, a, hp
             ) { on -> upd { it.copy(handbrake = if (on) 1f else 0f) } }
             PlateCap(
-                Modifier.offset(x = w * 0.830f, y = h * 0.07f), w * 0.125f, h * 0.115f, "NITRO", pal, a, hp
+                Modifier.offset(x = sideX(0.830f, w * 0.125f), y = h * 0.07f), w * 0.125f, h * 0.115f, "NITRO", pal, a, hp
             ) { on -> bit(Protocol.BTN_NITRO, on) }
             if (s.manualTransmission) {
                 PlateCap(
-                    Modifier.offset(x = w * 0.06f, y = h * 0.07f), w * 0.125f, h * 0.115f, "GEAR -", pal, a, hp
+                    Modifier.offset(x = sideX(0.06f, w * 0.125f), y = h * 0.07f), w * 0.125f, h * 0.115f, "GEAR -", pal, a, hp
                 ) { on -> upd { it.copy(gearDown = on) } }
                 PlateCap(
-                    Modifier.offset(x = w * 0.205f, y = h * 0.07f), w * 0.125f, h * 0.115f, "GEAR +", pal, a, hp
+                    Modifier.offset(x = sideX(0.205f, w * 0.125f), y = h * 0.07f), w * 0.125f, h * 0.115f, "GEAR +", pal, a, hp
                 ) { on -> upd { it.copy(gearUp = on) } }
             }
         }
