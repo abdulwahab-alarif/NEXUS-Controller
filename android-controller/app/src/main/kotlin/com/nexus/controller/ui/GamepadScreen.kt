@@ -27,7 +27,7 @@ import com.nexus.protocol.Protocol
 fun GamepadScreen(vm: NexusViewModel, onBack: () -> Unit) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val haptic = rememberHaptic(s.haptics)
-    val preset = presetFor(s.padStyle)
+    val preset = presetFor(s.padStyle, s.padTheme)
     val pal = preset.palette
     val lay = preset.layout
     val u = s.layoutScale
@@ -89,10 +89,10 @@ fun GamepadScreen(vm: NexusViewModel, onBack: () -> Unit) {
             ) { b -> raw { it.copy(dpad = b) } }
 
             // Face cluster, in the arrangement the preset asks for.
-            FaceCap(faceD, faceMod(0.dp, -faceGap), capOf(s.faceNorth), glyphOf(s.faceNorth), symOf(s.faceNorth), letterOf(s.faceNorth), a, hp) { bit(s.faceNorth, it) }
-            FaceCap(faceD, faceMod(0.dp, faceGap), capOf(s.faceSouth), glyphOf(s.faceSouth), symOf(s.faceSouth), letterOf(s.faceSouth), a, hp) { bit(s.faceSouth, it) }
-            FaceCap(faceD, faceMod(-faceGap, 0.dp), capOf(s.faceWest), glyphOf(s.faceWest), symOf(s.faceWest), letterOf(s.faceWest), a, hp) { bit(s.faceWest, it) }
-            FaceCap(faceD, faceMod(faceGap, 0.dp), capOf(s.faceEast), glyphOf(s.faceEast), symOf(s.faceEast), letterOf(s.faceEast), a, hp) { bit(s.faceEast, it) }
+            FaceCap(faceD, faceMod(0.dp, -faceGap), capOf(s.faceNorth), glyphOf(s.faceNorth), symOf(s.faceNorth), letterOf(s.faceNorth), pal, a, hp) { bit(s.faceNorth, it) }
+            FaceCap(faceD, faceMod(0.dp, faceGap), capOf(s.faceSouth), glyphOf(s.faceSouth), symOf(s.faceSouth), letterOf(s.faceSouth), pal, a, hp) { bit(s.faceSouth, it) }
+            FaceCap(faceD, faceMod(-faceGap, 0.dp), capOf(s.faceWest), glyphOf(s.faceWest), symOf(s.faceWest), letterOf(s.faceWest), pal, a, hp) { bit(s.faceWest, it) }
+            FaceCap(faceD, faceMod(faceGap, 0.dp), capOf(s.faceEast), glyphOf(s.faceEast), symOf(s.faceEast), letterOf(s.faceEast), pal, a, hp) { bit(s.faceEast, it) }
 
             // Centre row: stick clicks and the two system buttons.
             PlateCap(rectMod(lay.l3), w * lay.l3.fw, h * lay.l3.fh, "L3", pal, a, hp) { on -> bit(Protocol.BTN_L3, on) }

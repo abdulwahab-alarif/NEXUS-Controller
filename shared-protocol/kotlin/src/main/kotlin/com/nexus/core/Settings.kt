@@ -6,6 +6,7 @@ import com.nexus.protocol.StickConfig
 enum class TransportKind { BLE, UDP, HID }
 enum class SteerMode { WHEEL, TILT }
 enum class PadStyle { XBOX, PLAYSTATION }
+enum class PadTheme { EMBER, FROST, NEBULA }
 
 /** All user-tunable settings. Values are always clamped by [sanitized]; imports from text cannot produce illegal values. */
 data class Settings(
@@ -24,7 +25,9 @@ data class Settings(
     /** Which controller skin the gamepad screen draws. */
     val padStyle: PadStyle = PadStyle.XBOX,
     /** Use the phone's volume keys as the analog LT/RT triggers while the pad is on screen. */
-    val volumeTriggers: Boolean = false
+    val volumeTriggers: Boolean = false,
+    /** The material and light of the gamepad skin. */
+    val padTheme: PadTheme = PadTheme.EMBER
 ) {
     val stick get() = StickConfig(stickDeadzone, stickSensitivity, stickCurve, invertX, invertY)
     val effectiveHz get() = if (performanceMode) minOf(updateHz, 60) else updateHz
@@ -59,7 +62,7 @@ data class Settings(
         "steerInvert" to "$steerInvert", "tiltMaxDeg" to "$tiltMaxDeg", "tiltOffsetDeg" to "$tiltOffsetDeg", "pedalSensitivity" to "$pedalSensitivity",
         "pedalScale" to "$pedalScale", "manualTransmission" to "$manualTransmission", "updateHz" to "$updateHz", "performanceMode" to "$performanceMode",
         "timeoutMs" to "$timeoutMs", "transport" to transport.name, "udpHost" to udpHost, "udpPort" to "$udpPort",
-        "lastDeviceId" to lastDeviceId, "lastDeviceName" to lastDeviceName, "padStyle" to padStyle.name, "volumeTriggers" to "$volumeTriggers"
+        "lastDeviceId" to lastDeviceId, "lastDeviceName" to lastDeviceName, "padStyle" to padStyle.name, "volumeTriggers" to "$volumeTriggers", "padTheme" to padTheme.name
     )
 
     companion object {
@@ -79,7 +82,8 @@ data class Settings(
                 m["transport"]?.let { runCatching { TransportKind.valueOf(it) }.getOrNull() } ?: base.transport, m["udpHost"] ?: base.udpHost, i("udpPort", base.udpPort),
                 m["lastDeviceId"] ?: base.lastDeviceId, m["lastDeviceName"] ?: base.lastDeviceName,
                 m["padStyle"]?.let { runCatching { PadStyle.valueOf(it) }.getOrNull() } ?: base.padStyle,
-                b("volumeTriggers", base.volumeTriggers)
+                b("volumeTriggers", base.volumeTriggers),
+                m["padTheme"]?.let { runCatching { PadTheme.valueOf(it) }.getOrNull() } ?: base.padTheme
             ).sanitized()
         }
 

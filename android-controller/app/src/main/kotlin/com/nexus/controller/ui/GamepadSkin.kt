@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -34,53 +33,80 @@ import com.nexus.protocol.Protocol
 import kotlin.math.hypot
 
 /**
+ * The silhouette of the pad, in fractions of the real size, optionally shrunk toward its centre.
+ * Drawing it at a few scales gives the shell its bevel and the engraved seam lines.
+ */
+private fun bodyPath(w: Float, h: Float, scale: Float = 1f): Path {
+    fun x(f: Float) = w * (0.5f + (f - 0.5f) * scale)
+    fun y(f: Float) = h * (0.5f + (f - 0.5f) * scale)
+    return Path().apply {
+        moveTo(x(0.060f), y(0.055f))
+        cubicTo(x(0.230f), y(0.045f), x(0.390f), y(0.120f), x(0.500f), y(0.132f))
+        cubicTo(x(0.610f), y(0.120f), x(0.770f), y(0.045f), x(0.940f), y(0.055f))
+        cubicTo(x(0.978f), y(0.075f), x(0.998f), y(0.180f), x(0.995f), y(0.300f))
+        cubicTo(x(0.992f), y(0.460f), x(0.998f), y(0.610f), x(0.985f), y(0.720f))
+        cubicTo(x(0.975f), y(0.880f), x(0.955f), y(0.990f), x(0.900f), y(1.030f))
+        cubicTo(x(0.855f), y(1.045f), x(0.800f), y(0.995f), x(0.762f), y(0.955f))
+        cubicTo(x(0.700f), y(0.925f), x(0.610f), y(0.900f), x(0.500f), y(0.895f))
+        cubicTo(x(0.390f), y(0.900f), x(0.300f), y(0.925f), x(0.238f), y(0.955f))
+        cubicTo(x(0.200f), y(0.995f), x(0.145f), y(1.045f), x(0.100f), y(1.030f))
+        cubicTo(x(0.045f), y(0.990f), x(0.025f), y(0.880f), x(0.015f), y(0.720f))
+        cubicTo(x(0.002f), y(0.610f), x(0.008f), y(0.460f), x(0.005f), y(0.300f))
+        cubicTo(x(0.002f), y(0.180f), x(0.022f), y(0.075f), x(0.060f), y(0.055f))
+        close()
+    }
+}
+
+/** Soft glow along a path: a few widening strokes at falling opacity, which reads as bloom. */
+private fun DrawScope.glowStroke(path: Path, color: Color, base: Float, steps: Int = 3) {
+    for (i in steps downTo 1) {
+        drawPath(
+            path,
+            color.copy(alpha = 0.06f + 0.05f * (steps - i)),
+            style = Stroke(width = base * (i * 3f), join = StrokeJoin.Round)
+        )
+    }
+    drawPath(path, color.copy(alpha = 0.85f), style = Stroke(width = base, join = StrokeJoin.Round))
+}
+
+/**
  * The controller shell: two grips running off the bottom of the screen, shoulders at the top
- * corners and a dipped bridge in the middle. Drawn in fractions of the real size, so it fits
- * any aspect ratio. This is what makes the screen read as a gamepad instead of floating buttons.
+ * corners, a dipped bridge in the middle, a raised inner face and glowing seams.
  */
 @Composable
 fun ControllerBody(palette: PadPalette, alpha: Float, modifier: Modifier = Modifier) {
     Canvas(modifier.alpha(alpha)) {
         val w = size.width
         val h = size.height
-        fun x(f: Float) = w * f
-        fun y(f: Float) = h * f
-        val path = Path().apply {
-            moveTo(x(0.060f), y(0.055f))
-            cubicTo(x(0.230f), y(0.045f), x(0.390f), y(0.120f), x(0.500f), y(0.132f))
-            cubicTo(x(0.610f), y(0.120f), x(0.770f), y(0.045f), x(0.940f), y(0.055f))
-            cubicTo(x(0.978f), y(0.075f), x(0.998f), y(0.180f), x(0.995f), y(0.300f))
-            cubicTo(x(0.992f), y(0.460f), x(0.998f), y(0.610f), x(0.985f), y(0.720f))
-            cubicTo(x(0.975f), y(0.880f), x(0.955f), y(0.990f), x(0.900f), y(1.030f))
-            cubicTo(x(0.855f), y(1.045f), x(0.800f), y(0.995f), x(0.762f), y(0.955f))
-            cubicTo(x(0.700f), y(0.925f), x(0.610f), y(0.900f), x(0.500f), y(0.895f))
-            cubicTo(x(0.390f), y(0.900f), x(0.300f), y(0.925f), x(0.238f), y(0.955f))
-            cubicTo(x(0.200f), y(0.995f), x(0.145f), y(1.045f), x(0.100f), y(1.030f))
-            cubicTo(x(0.045f), y(0.990f), x(0.025f), y(0.880f), x(0.015f), y(0.720f))
-            cubicTo(x(0.002f), y(0.610f), x(0.008f), y(0.460f), x(0.005f), y(0.300f))
-            cubicTo(x(0.002f), y(0.180f), x(0.022f), y(0.075f), x(0.060f), y(0.055f))
-            close()
-        }
+        val shell = bodyPath(w, h)
         drawPath(
-            path,
+            shell,
+            brush = Brush.verticalGradient(listOf(palette.bodyRim, palette.bodyBottom), startY = 0f, endY = h)
+        )
+        val face = bodyPath(w, h, 0.985f)
+        drawPath(
+            face,
+            brush = Brush.verticalGradient(listOf(palette.bodyTop, palette.bodyBottom), startY = 0f, endY = h)
+        )
+        // Light falls from the top left, so the top edge catches it and the bottom edge does not.
+        drawPath(
+            face,
             brush = Brush.verticalGradient(
-                listOf(palette.bodyTop, palette.bodyBottom),
-                startY = 0f, endY = h
+                listOf(Color.White.copy(alpha = 0.07f), Color.Transparent),
+                startY = 0f, endY = h * 0.40f
             )
         )
-        drawPath(path, palette.bodyRim, style = Stroke(width = h * 0.004f))
-        // A soft highlight along the shoulders gives the shell a rounded, moulded feel.
+        glowStroke(bodyPath(w, h, 0.945f), palette.seam, h * 0.0035f)
         drawPath(
-            path,
-            brush = Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.06f), Color.Transparent),
-                startY = 0f, endY = h * 0.35f
-            )
+            bodyPath(w, h, 0.900f),
+            palette.seam.copy(alpha = 0.18f),
+            style = Stroke(width = h * 0.002f, join = StrokeJoin.Round)
         )
+        drawPath(shell, palette.bodyRim.copy(alpha = 0.55f), style = Stroke(width = h * 0.004f))
     }
 }
 
-/** Analog stick: recessed well, dead-zone ring, and a knob that follows the finger. */
+/** Analog stick: recessed well with an inner shadow, dead-zone ring, and a knob that follows the finger. */
 @Composable
 fun StickCap(
     diameter: Dp,
@@ -123,40 +149,51 @@ fun StickCap(
             val r = size.minDimension / 2f
             val c = Offset(size.width / 2f, size.height / 2f)
             drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(palette.wellRim, palette.well),
-                    center = c, radius = r
-                ),
+                brush = Brush.radialGradient(listOf(palette.wellRim, palette.well), center = c, radius = r),
                 radius = r, center = c
             )
             drawCircle(palette.well, radius = r * 0.90f, center = c)
+            // Inner shadow: the well's upper rim falls into shadow, which is what makes it read as a hole.
+            for (i in 1..3) {
+                val inset = r * 0.90f - r * 0.05f * i
+                drawArc(
+                    Color.Black.copy(alpha = 0.16f),
+                    195f, 150f, false,
+                    topLeft = Offset(c.x - inset, c.y - inset),
+                    size = Size(inset * 2, inset * 2),
+                    style = Stroke(width = r * 0.05f)
+                )
+            }
             if (glow > 0f) {
                 drawCircle(
                     palette.accentGlow.copy(alpha = 0.45f * glow),
-                    radius = r * 0.97f, center = c,
-                    style = Stroke(width = r * 0.08f)
+                    radius = r * 0.96f, center = c,
+                    style = Stroke(width = r * 0.07f)
                 )
             }
+            drawCircle(palette.wellRim, radius = r * 0.92f, center = c, style = Stroke(width = r * 0.04f))
             drawCircle(
-                palette.wellRim, radius = r * 0.92f, center = c,
-                style = Stroke(width = r * 0.045f)
-            )
-            drawCircle(
-                palette.knobRim.copy(alpha = 0.30f),
+                palette.knobRim.copy(alpha = 0.28f),
                 radius = r * deadzone.coerceIn(0.02f, 0.55f), center = c,
-                style = Stroke(width = r * 0.02f)
+                style = Stroke(width = r * 0.018f)
             )
-            val kr = r * 0.44f
-            val kc = Offset(c.x + knob.x * r * 0.48f, c.y + knob.y * r * 0.48f)
+            val kr = r * 0.46f
+            val kc = Offset(c.x + knob.x * r * 0.46f, c.y + knob.y * r * 0.46f)
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(palette.knobRim, palette.knob),
+                    listOf(palette.knobHi, palette.knob),
                     center = Offset(kc.x - kr * 0.35f, kc.y - kr * 0.45f),
-                    radius = kr * 1.8f
+                    radius = kr * 1.9f
                 ),
                 radius = kr, center = kc
             )
-            drawCircle(palette.knobRim, radius = kr, center = kc, style = Stroke(width = r * 0.035f))
+            drawCircle(palette.knobRim, radius = kr, center = kc, style = Stroke(width = r * 0.032f))
+            // Specular highlight on the knob's shoulder.
+            drawCircle(
+                Color.White.copy(alpha = 0.16f),
+                radius = kr * 0.30f,
+                center = Offset(kc.x - kr * 0.34f, kc.y - kr * 0.40f)
+            )
             if (knob != Offset.Zero) {
                 drawLine(
                     palette.accent,
@@ -177,6 +214,7 @@ fun FaceCap(
     glyphColor: Color,
     symbol: FaceSymbol,
     letter: String,
+    palette: PadPalette,
     alpha: Float,
     haptic: () -> Unit,
     onChange: (Boolean) -> Unit
@@ -201,22 +239,28 @@ fun FaceCap(
         Canvas(Modifier.fillMaxSize()) {
             val r = size.minDimension / 2f
             val c = Offset(size.width / 2f, size.height / 2f)
-            val face = if (down) fill.copy(alpha = 0.75f) else fill
+            val face = if (down) fill.copy(alpha = 0.82f) else fill
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(face.copy(alpha = 0.95f), face, face.copy(alpha = 0.65f)),
-                    center = Offset(c.x - r * 0.3f, c.y - r * 0.4f),
-                    radius = r * 1.6f
+                    listOf(face.copy(alpha = 0.98f), face.copy(alpha = 0.72f)),
+                    center = Offset(c.x - r * 0.30f, c.y - r * 0.42f),
+                    radius = r * 1.8f
                 ),
                 radius = r, center = c
             )
+            if (down) {
+                drawCircle(
+                    palette.accentGlow.copy(alpha = 0.5f),
+                    radius = r * 0.98f, center = c, style = Stroke(width = r * 0.08f)
+                )
+            }
+            drawCircle(palette.capRim.copy(alpha = 0.75f), radius = r * 0.97f, center = c, style = Stroke(width = r * 0.05f))
+            drawCircle(Color.Black.copy(alpha = 0.30f), radius = r * 0.995f, center = c, style = Stroke(width = r * 0.04f))
+            // Specular smudge: the dome catching the light.
             drawCircle(
-                if (down) pressedRim(glyphColor) else Color.White.copy(alpha = 0.22f),
-                radius = r * 0.97f, center = c, style = Stroke(width = r * 0.07f)
-            )
-            drawCircle(
-                Color.Black.copy(alpha = 0.35f),
-                radius = r * 0.99f, center = c, style = Stroke(width = r * 0.05f)
+                Color.White.copy(alpha = 0.20f),
+                radius = r * 0.34f,
+                center = Offset(c.x - r * 0.28f, c.y - r * 0.40f)
             )
         }
         if (symbol == FaceSymbol.LETTER) {
@@ -227,15 +271,10 @@ fun FaceCap(
                 fontSize = (diameter.value * 0.40f).coerceIn(9f, 26f).sp
             )
         } else {
-            Canvas(Modifier.size(diameter * 0.52f)) {
-                drawFaceSymbol(symbol, glyphColor)
-            }
+            Canvas(Modifier.size(diameter * 0.52f)) { drawFaceSymbol(symbol, glyphColor) }
         }
     }
 }
-
-/** Rim colour used when a face button is held: brighter than the resting rim. */
-private fun pressedRim(glyph: Color) = glyph.copy(alpha = 0.55f)
 
 /** D-pad as a real cross: one rounded plus shape, arms light up as they engage. */
 @Composable
@@ -284,17 +323,12 @@ fun DpadCap(
             val cy = size.height / 2f
             val t = s * 0.36f
             val corner = CornerRadius(t * 0.30f, t * 0.30f)
-            val base = if (bits != 0) palette.capRim else palette.cap
-            drawRoundRect(
-                base,
-                topLeft = Offset(cx - t / 2f, cy - s / 2f),
-                size = Size(t, s), cornerRadius = corner
+            val brush = Brush.verticalGradient(
+                listOf(palette.capTop, palette.capBottom),
+                startY = cy - s / 2f, endY = cy + s / 2f
             )
-            drawRoundRect(
-                base,
-                topLeft = Offset(cx - s / 2f, cy - t / 2f),
-                size = Size(s, t), cornerRadius = corner
-            )
+            drawRoundRect(brush, Offset(cx - t / 2f, cy - s / 2f), Size(t, s), corner)
+            drawRoundRect(brush, Offset(cx - s / 2f, cy - t / 2f), Size(s, t), corner)
             fun arm(on: Boolean, topLeft: Offset, sz: Size) {
                 if (on) drawRoundRect(palette.accent.copy(alpha = 0.85f), topLeft, sz, corner)
             }
@@ -302,6 +336,8 @@ fun DpadCap(
             arm(bits and Protocol.DPAD_DOWN != 0, Offset(cx - t / 2f, cy + t * 0.1f), Size(t, s / 2f - t * 0.1f))
             arm(bits and Protocol.DPAD_LEFT != 0, Offset(cx - s / 2f, cy - t / 2f), Size(s / 2f - t * 0.1f, t))
             arm(bits and Protocol.DPAD_RIGHT != 0, Offset(cx + t * 0.1f, cy - t / 2f), Size(s / 2f - t * 0.1f, t))
+            drawRoundRect(palette.capRim, Offset(cx - t / 2f, cy - s / 2f), Size(t, s), corner, style = Stroke(width = s * 0.012f))
+            drawRoundRect(palette.capRim, Offset(cx - s / 2f, cy - t / 2f), Size(s, t), corner, style = Stroke(width = s * 0.012f))
             drawCircle(palette.well.copy(alpha = 0.55f), radius = t * 0.30f, center = Offset(cx, cy))
             drawCircle(palette.capRim, radius = t * 0.30f, center = Offset(cx, cy), style = Stroke(width = s * 0.012f))
         }
@@ -349,7 +385,13 @@ fun TriggerCap(
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val cr = CornerRadius(size.height * 0.34f, size.height * 0.34f)
-            drawRoundRect(palette.shoulder, Offset.Zero, size, cr)
+            drawRoundRect(
+                Brush.verticalGradient(
+                    listOf(palette.shoulder, palette.bodyBottom),
+                    startY = 0f, endY = size.height
+                ),
+                Offset.Zero, size, cr
+            )
             if (value > 0f) {
                 drawRoundRect(
                     palette.shoulderFill.copy(alpha = 0.55f),
@@ -359,6 +401,10 @@ fun TriggerCap(
             drawRoundRect(
                 if (down) palette.accent else palette.shoulderRim,
                 Offset.Zero, size, cr, style = Stroke(width = size.height * 0.07f)
+            )
+            drawRoundRect(
+                Color.White.copy(alpha = 0.08f),
+                Offset(0f, 0f), Size(size.width, size.height * 0.4f), cr
             )
         }
         Text(
@@ -401,10 +447,21 @@ fun PlateCap(
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val cr = CornerRadius(size.height * 0.34f, size.height * 0.34f)
-            drawRoundRect(if (down) palette.shoulderFill.copy(alpha = 0.75f) else palette.shoulder, Offset.Zero, size, cr)
+            drawRoundRect(
+                Brush.verticalGradient(
+                    listOf(palette.shoulder, palette.bodyBottom),
+                    startY = 0f, endY = size.height
+                ),
+                Offset.Zero, size, cr
+            )
+            if (down) drawRoundRect(palette.shoulderFill.copy(alpha = 0.75f), Offset.Zero, size, cr)
             drawRoundRect(
                 if (down) palette.accent else palette.shoulderRim,
                 Offset.Zero, size, cr, style = Stroke(width = size.height * 0.07f)
+            )
+            drawRoundRect(
+                Color.White.copy(alpha = 0.07f),
+                Offset.Zero, Size(size.width, size.height * 0.42f), cr
             )
         }
         Text(

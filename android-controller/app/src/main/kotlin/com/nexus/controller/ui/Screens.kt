@@ -369,6 +369,11 @@ fun SettingsScreen(vm: NexusViewModel, onBack: () -> Unit, onCalibrate: () -> Un
                 FilterChip(s.padStyle == PadStyle.XBOX, { u { it.copy(padStyle = PadStyle.XBOX) } }, { Text("Xbox pad") })
                 FilterChip(s.padStyle == PadStyle.PLAYSTATION, { u { it.copy(padStyle = PadStyle.PLAYSTATION) } }, { Text("PlayStation pad") })
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(s.padTheme == PadTheme.EMBER, { u { it.copy(padTheme = PadTheme.EMBER) } }, { Text("Ember") })
+                FilterChip(s.padTheme == PadTheme.FROST, { u { it.copy(padTheme = PadTheme.FROST) } }, { Text("Frost") })
+                FilterChip(s.padTheme == PadTheme.NEBULA, { u { it.copy(padTheme = PadTheme.NEBULA) } }, { Text("Nebula") })
+            }
             SliderRow("Control size", s.layoutScale, 0.6f..1.5f) { v -> u { it.copy(layoutScale = v) } }
             SliderRow("Control opacity", s.opacity, 0.3f..1f) { v -> u { it.copy(opacity = v) } }
             SwitchRow("Mirror layout (left-handed)", s.swapSides) { v -> u { it.copy(swapSides = v) } }
