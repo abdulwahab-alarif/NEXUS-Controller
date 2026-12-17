@@ -62,7 +62,7 @@ fun GamepadScreen(vm: NexusViewModel, onBack: () -> Unit) {
                 y = h * lay.face.fy + dy - faceD / 2
             )
 
-            fun capOf(b: Int) = preset.faceColors[b] ?: pal.cap
+            fun capOf(b: Int) = preset.faceColors[b] ?: pal.capTop
             fun glyphOf(b: Int) = preset.glyphColors[b] ?: pal.label
             fun symOf(b: Int) = preset.faceSymbols[b] ?: FaceSymbol.LETTER
             fun letterOf(b: Int) = preset.faceLetters[b] ?: "?"
