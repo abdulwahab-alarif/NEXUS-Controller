@@ -234,7 +234,7 @@ fun PedalCap(
             label,
             color = if (value > 0.05f) Color(0xFF07101A) else palette.label,
             fontWeight = FontWeight.Black,
-            fontSize = 12.sp
+            fontSize = (width.value * 0.16f).coerceIn(9f, 13f).sp
         )
     }
 }

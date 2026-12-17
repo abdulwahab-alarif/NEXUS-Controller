@@ -411,7 +411,7 @@ fun TriggerCap(
             label,
             color = if (value > 0.05f) Color(0xFF07101A) else palette.label,
             fontWeight = FontWeight.Black,
-            fontSize = 12.sp
+            fontSize = (width.value * 0.12f).coerceIn(8f, 12f).sp
         )
     }
 }
@@ -468,7 +468,7 @@ fun PlateCap(
             label,
             color = if (down) Color(0xFF07101A) else palette.label,
             fontWeight = FontWeight.Black,
-            fontSize = 11.sp
+            fontSize = (width.value * 0.15f).coerceIn(8f, 11f).sp
         )
     }
 }
