@@ -262,43 +262,64 @@ fun RacingScreen(vm: NexusViewModel, onBack: () -> Unit) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val raw by vm.manager.raw.collectAsStateWithLifecycle()
     val haptic = rememberHaptic(s.haptics)
+    val pal = presetFor(s.padStyle, s.padTheme).palette
     val u = s.layoutScale; val a = s.opacity; val p = s.pedalScale
     fun upd(f: (RawInput) -> RawInput) = vm.manager.raw.update(f)
     fun bit(b: Int, on: Boolean) = upd { it.copy(buttons = if (on) it.buttons or b else it.buttons and b.inv()) }
+    val hp by rememberUpdatedState(haptic)
     KeepScreenOn()
     TiltSensor(s.steerMode == SteerMode.TILT) { r -> upd { it.copy(tiltDeg = r) } }
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 8.dp)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
         StatusStrip(vm, onBack) {
-            Text(if (s.manualTransmission) "MANUAL" else "AUTO", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp,
-                modifier = Modifier.clickable { vm.updateSettings { it.copy(manualTransmission = !it.manualTransmission) } }.padding(8.dp))
-            Text(if (s.steerMode == SteerMode.TILT) "TILT" else "WHEEL", color = Accent, fontWeight = FontWeight.Bold, fontSize = 12.sp,
-                modifier = Modifier.clickable { vm.updateSettings { it.copy(steerMode = if (it.steerMode == SteerMode.TILT) SteerMode.WHEEL else SteerMode.TILT) } }.padding(8.dp))
+            Text(
+                if (s.manualTransmission) "MANUAL" else "AUTO", color = pal.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                modifier = Modifier.clickable { vm.updateSettings { it.copy(manualTransmission = !it.manualTransmission) } }.padding(8.dp)
+            )
+            Text(
+                if (s.steerMode == SteerMode.TILT) "TILT" else "WHEEL", color = pal.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                modifier = Modifier.clickable { vm.updateSettings { it.copy(steerMode = if (it.steerMode == SteerMode.TILT) SteerMode.WHEEL else SteerMode.TILT) } }.padding(8.dp)
+            )
         }
-        CompositionLocalProvider(LocalLayoutDirection provides if (s.swapSides) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-            Box(Modifier.fillMaxSize().padding(bottom = 8.dp)) {
-                if (s.steerMode == SteerMode.WHEEL) {
-                    SteeringWheel((300 * u).dp, (190 * u).dp, s.steerReturnSpeed, Modifier.align(Alignment.BottomStart).padding(start = 12.dp), a, haptic) { v -> upd { it.copy(wheel = v) } }
-                } else {
-                    val steer = StateBuilder.build(raw, s).steering
-                    Column(Modifier.align(Alignment.BottomStart).padding(start = 24.dp).width((300 * u).dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Tilt steering active — hold the phone like a wheel", color = Muted, fontSize = 12.sp)
-                        Spacer(Modifier.height(8.dp))
-                        LinearProgressIndicator(progress = { (steer + 1f) / 2f }, modifier = Modifier.fillMaxWidth().height(10.dp).clip(CircleShape))
-                        Text("steering ${"%.2f".format(steer)}", fontSize = 12.sp)
-                    }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val w = maxWidth
+            val h = maxHeight
+            CockpitPanel(pal, a, Modifier.fillMaxSize())
+            val wheelD = h * 0.62f * u
+            if (s.steerMode == SteerMode.WHEEL) {
+                RacingWheel(
+                    wheelD, Modifier.offset(x = w * 0.035f, y = h * 0.26f), pal, s.steerReturnSpeed, a, hp
+                ) { v -> upd { it.copy(wheel = v) } }
+            } else {
+                val steer = StateBuilder.build(raw, s).steering
+                Column(Modifier.offset(x = w * 0.06f, y = h * 0.42f).width(w * 0.34f)) {
+                    Text("Tilt steering active - hold the phone like a wheel", color = pal.label, fontSize = 12.sp)
+                    Spacer(Modifier.height(10.dp))
+                    TiltBar((steer + 1f) / 2f, pal, Modifier.fillMaxWidth().height(12.dp))
+                    Spacer(Modifier.height(6.dp))
+                    Text("steering ${"%.2f".format(steer)}", color = pal.label, fontSize = 12.sp)
                 }
-                Row(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
-                    AnalogBar("BRAKE", (84 * p).dp, (190 * p).dp, alpha = a, haptic = haptic) { v -> upd { it.copy(brake = v) } }
-                    AnalogBar("GAS", (100 * p).dp, (220 * p).dp, alpha = a, haptic = haptic) { v -> upd { it.copy(accel = v) } }
-                }
-                Row(Modifier.align(Alignment.TopEnd), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillButton("HANDBRAKE", width = 104.dp, alpha = a, haptic = haptic) { on -> upd { it.copy(handbrake = if (on) 1f else 0f) } }
-                    PillButton("NITRO", width = 76.dp, alpha = a, haptic = haptic) { bit(Protocol.BTN_NITRO, it) }
-                }
-                if (s.manualTransmission) Row(Modifier.align(Alignment.TopStart), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillButton("GEAR −", width = 84.dp, height = 44.dp, alpha = a, haptic = haptic) { on -> upd { it.copy(gearDown = on) } }
-                    PillButton("GEAR +", width = 84.dp, height = 44.dp, alpha = a, haptic = haptic) { on -> upd { it.copy(gearUp = on) } }
-                }
+            }
+            val pedalW = w * 0.135f * p
+            val pedalH = h * 0.56f * p
+            PedalCap(
+                Modifier.offset(x = w * 0.695f, y = h * 0.36f), pedalW, pedalH, "BRAKE", pal, a, hp
+            ) { v -> upd { it.copy(brake = v) } }
+            PedalCap(
+                Modifier.offset(x = w * 0.845f, y = h * 0.28f), pedalW, pedalH * 1.12f, "GAS", pal, a, hp
+            ) { v -> upd { it.copy(accel = v) } }
+            PlateCap(
+                Modifier.offset(x = w * 0.655f, y = h * 0.07f), w * 0.155f, h * 0.115f, "HANDBRAKE", pal, a, hp
+            ) { on -> upd { it.copy(handbrake = if (on) 1f else 0f) } }
+            PlateCap(
+                Modifier.offset(x = w * 0.830f, y = h * 0.07f), w * 0.125f, h * 0.115f, "NITRO", pal, a, hp
+            ) { on -> bit(Protocol.BTN_NITRO, on) }
+            if (s.manualTransmission) {
+                PlateCap(
+                    Modifier.offset(x = w * 0.06f, y = h * 0.07f), w * 0.125f, h * 0.115f, "GEAR -", pal, a, hp
+                ) { on -> upd { it.copy(gearDown = on) } }
+                PlateCap(
+                    Modifier.offset(x = w * 0.205f, y = h * 0.07f), w * 0.125f, h * 0.115f, "GEAR +", pal, a, hp
+                ) { on -> upd { it.copy(gearUp = on) } }
             }
         }
     }
